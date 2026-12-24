@@ -1,0 +1,17 @@
+{
+  "name": "duo-studio-mern",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Duo Studio — MERN Full-Stack Major Project",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix Frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix Frontend run dev",
+    "start": "npm --prefix backend start",
+    "seed": "npm --prefix backend run seed",
+    "build": "npm --prefix Frontend run build",
+    "lint": "npm --prefix Frontend run lint",
+    "test": "npm --prefix backend test",
+    "check": "npm run test && npm run build && npm run lint"
+  }
+}

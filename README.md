@@ -1,0 +1,118 @@
+# Duo Studio — MERN Full-Stack Major Project
+
+Duo Studio is a full-stack **MERN** (MongoDB, Express 5, React 19, Node.js) digital services agency platform and client delivery portal with role-based access control (`admin` and `client`), dynamic services catalog management, project & milestone tracking, itemized quotes/invoices, verified client reviews, in-app notifications, live analytics aggregations, CSV exports, and an optional OpenAI-powered service guide.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["React 19 + Vite Frontend"] -->|"/api (JWT Bearer)"| API["Express 5 REST API"]
+    API --> AUTH["JWT + RBAC Middleware"]
+    API --> DB[("MongoDB / Mongoose 9")]
+    API -->|"Optional (server-side key)"| AI["OpenAI Chat Completions"]
+```
+
+## Key Features
+
+- **Dynamic Services Marketplace**: MongoDB-backed service catalog with category filtering, live search, pricing estimates, delivery timelines, and admin CRUD.
+- **Role-Based Access Control (RBAC)**:
+  - `client`: Register, submit requests, track projects & milestones, approve sent quotes, leave reviews on completed projects, post updates, manage profile & password, receive notifications.
+  - `admin` (single administrator enforced by MongoDB partial unique index `unique_single_admin`): Review/update/delete enquiries, convert requests to projects, manage milestones & private notes, create/manage/delete quotes & invoices, manage services, moderate/delete reviews, view analytics & client directory.
+- **Project Delivery Workspaces**: Visual completion progress bar, milestone CRUD, editable project title & brief, client-visible updates vs. private admin notes, integrated quotes/invoices, and post-completion review submission.
+- **Quotes & Invoices**: Server-side calculation of subtotal, tax, and total with unique invoice numbers (`DS-YYYY-XXXXXX`), draft/sent/approved/paid/cancelled workflow.
+- **Verified Client Reviews**: Completed-project reviews with moderation queue; approved reviews automatically appear on the Home page.
+- **In-App Notifications**: Real-time DB-backed notification feed with Navbar unread badge.
+- **Analytics Dashboard**: MongoDB aggregation pipelines for 6-month enquiry trends, status breakdowns, popular services, revenue summary, and client ratings.
+- **AI Service Guide**: Server-side OpenAI integration grounded in active MongoDB services.
+- **Security Hardening**: `helmet`, strict CORS origin validation, `express-rate-limit`, `bcryptjs` (cost 12), JWT verification against live active user state, safe JSON payload limits, formula-safe CSV export.
+
+## MongoDB Collections
+
+| Collection | Model | Purpose |
+| --- | --- | --- |
+| `users` | `User` | Clients and 1 single admin account |
+| `services` | `Service` | Dynamic catalog of Duo Studio services |
+| `contactmessages` | `ContactMessage` | Public enquiries and client project requests |
+| `projects` | `Project` | Tracked project workspaces with embedded milestones |
+| `projectupdates` | `ProjectUpdate` | Public messages and private admin notes |
+| `invoices` | `Invoice` | Itemized quotes & invoices with server-computed totals |
+| `reviews` | `Review` | Verified client reviews linked to completed projects |
+| `notifications` | `Notification` | Per-user unread/read workspace notifications |
+
+## REST API Overview
+
+| Method & Route | Access | Purpose |
+| --- | --- | --- |
+| `GET /api/health/live`, `GET /api/health/ready` | Public | Liveness and MongoDB readiness probes |
+| `POST /api/auth/register`, `POST /api/auth/login` | Public | Client signup and user login (returns JWT) |
+| `GET /api/auth/me` | Auth | Current authenticated user profile |
+| `PATCH /api/auth/profile`, `PATCH /api/auth/password` | Auth | Update profile details and change password |
+| `GET /api/services`, `GET /api/services/:slug` | Public | Browse, filter, and search active services |
+| `POST/PATCH/DELETE /api/services[/:id]` | Admin | Manage catalog services |
+| `POST /api/contact` | Public / Optional Auth | Submit enquiry (auto-linked if signed in as client) |
+| `POST /api/assistant` | Public | OpenAI service guide (requires `OPENAI_API_KEY`) |
+| `GET /api/reviews` | Public | Fetch approved client reviews & rating summary |
+| `GET/POST/PATCH/DELETE /api/portal/requests[/:id]` | Auth / RBAC | Requests lifecycle management |
+| `GET/POST/GET:id/PATCH /api/portal/projects[/:id]` | Auth / RBAC | Project creation, status, and brief |
+| `POST/PATCH/DELETE /api/portal/projects/:id/milestones[/:mId]` | Admin | Full milestone CRUD |
+| `GET/POST/DELETE /api/portal/projects/:id/updates[/:uId]` | Auth / RBAC | Client updates & private admin notes |
+| `GET/POST/PATCH/DELETE /api/portal/invoices[/:id]` | Auth / RBAC | Itemized quotes & invoices workflow |
+| `GET/POST/PATCH/DELETE /api/portal/reviews[/:id]` | Auth / RBAC | Review submission & moderation |
+| `GET/PATCH /api/portal/notifications[/read-all|/:id/read]` | Auth | Notification feed & read states |
+| `GET /api/portal/stats`, `GET /api/portal/analytics` | Auth / Admin | Summary KPIs and MongoDB aggregation charts |
+| `GET /api/portal/clients` | Admin | Client directory with request/project counts |
+
+## Local Setup
+
+### 1. Requirements
+- Node.js 20.19+ or 22.12+
+- MongoDB Atlas URI or local MongoDB instance
+
+### 2. Configure `backend/.env`
+
+```powershell
+cd backend
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Set:
+- `MONGO_URI` — MongoDB connection string
+- `JWT_SECRET` — at least 32 random bytes (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+- `ADMIN_NAME` (optional, defaults to `Duo Studio Admin`)
+- `ADMIN_EMAIL` & `ADMIN_PASSWORD` (min 12 chars) — required on first startup against an empty database
+- `OPENAI_API_KEY` (optional) — enables the AI service guide
+
+### 3. Install dependencies & seed default services
+
+```powershell
+npm run install:all
+npm run seed
+```
+
+### 4. Run Backend & Frontend
+
+In two terminals (from project root):
+
+```powershell
+npm run dev:backend
+```
+
+```powershell
+npm run dev:frontend
+```
+
+Open `http://localhost:5173`. Vite proxies `/api` requests to `http://localhost:5000`.
+
+### 5. Verification Commands
+
+```powershell
+npm run test
+npm run build
+npm run lint
+```
+
+Or all together:
+
+```powershell
+npm run check
+```
