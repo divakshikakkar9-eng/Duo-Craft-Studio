@@ -57,6 +57,12 @@ const createErrorHandler = (logger) => (error, req, res, next) => {
                 message: "Duplicate invoice number generated. Please retry."
             });
         }
+        if (error.keyPattern?.email || error.keyValue?.email) {
+            return res.status(409).json({
+                success: false,
+                message: "An account with that email already exists."
+            });
+        }
         return res.status(409).json({ success: false, message: "A record with that unique value already exists." });
     }
 
@@ -83,10 +89,11 @@ const createErrorHandler = (logger) => (error, req, res, next) => {
     });
 };
 
-export function createApp({ logger = console } = {}) {
+export function createApp({ logger = console, isReady = () => mongoose.connection.readyState === 1 } = {}) {
     const app = express();
     const allowedOrigins = resolveAllowedOrigins();
 
+    app.set("trust proxy", 1);
     app.disable("x-powered-by");
     app.use(helmet());
     app.use(cors({
@@ -104,8 +111,8 @@ export function createApp({ logger = console } = {}) {
     });
 
     const readiness = (req, res) => {
-        if (mongoose.connection.readyState !== 1) {
-            return res.status(503).json({ success: false, status: "not-ready", message: "The database is unavailable." });
+        if (!isReady()) {
+            return res.status(503).json({ success: false, status: "not-ready", message: "The API is not ready." });
         }
         return res.json({ success: true, status: "ready", message: "Duo Studio API is ready." });
     };

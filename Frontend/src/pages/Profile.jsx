@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, KeyRound, Save, ShieldCheck, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import useAuth from '../context/useAuth.js'
-import { apiRequest } from '../lib/api.js'
+import { apiRequest, setStoredToken } from '../lib/api.js'
 
 export default function Profile() {
   const { user, updateUser } = useAuth()
@@ -50,13 +50,15 @@ export default function Profile() {
     }
     setSavingPassword(true)
     try {
-      await apiRequest('/api/auth/password', {
+      const result = await apiRequest('/api/auth/password', {
         method: 'PATCH',
         body: JSON.stringify({
           currentPassword: passwordForm.currentPassword,
           newPassword: passwordForm.newPassword,
         }),
       })
+      if (result.token) setStoredToken(result.token)
+      if (result.user) updateUser(result.user)
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
       setPasswordStatus({ type: 'success', message: 'Your password has been changed.' })
     } catch (error) {

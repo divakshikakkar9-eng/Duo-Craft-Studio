@@ -3,27 +3,29 @@ import mongoose from "mongoose";
 import Project from "../models/Project.js";
 import Review from "../models/Review.js";
 import { requireAuth, requireRole } from "../middleware/requireAuth.js";
+import { requireDb } from "../middleware/requireDb.js";
 import { notifyTeam, notifyUser } from "../lib/notify.js";
 
 const router = Router();
 const moderationStatuses = ["pending", "approved", "rejected"];
 
-router.get("/reviews", async (req, res) => {
-    if (mongoose.connection.readyState !== 1) {
-        return res.status(503).json({ success: false, message: "The database is unavailable." });
-    }
+router.get("/reviews", requireDb, async (req, res) => {
+    const [reviews, ratingStats] = await Promise.all([
+        Review.find({ status: "approved" })
+            .select("_id authorName company service rating title comment createdAt")
+            .sort({ createdAt: -1 })
+            .limit(12)
+            .lean(),
+        Review.aggregate([
+            { $match: { status: "approved" } },
+            { $group: { _id: null, count: { $sum: 1 }, average: { $avg: "$rating" } } }
+        ])
+    ]);
 
-    const reviews = await Review.find({ status: "approved" })
-        .select("_id authorName company service rating title comment createdAt")
-        .sort({ createdAt: -1 })
-        .limit(12)
-        .lean();
+    const totalApproved = ratingStats[0]?.count || 0;
+    const avgRating = ratingStats[0]?.average ? Math.round(ratingStats[0].average * 10) / 10 : null;
 
-    const avgRating = reviews.length
-        ? Math.round((reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length) * 10) / 10
-        : null;
-
-    res.json({ success: true, reviews, averageRating: avgRating, totalApproved: reviews.length });
+    res.json({ success: true, reviews, averageRating: avgRating, totalApproved });
 });
 
 router.get("/portal/reviews", requireAuth, async (req, res) => {

@@ -1,7 +1,8 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import Service from "../models/Service.js";
-import { requireAuth, requireRole } from "../middleware/requireAuth.js";
+import { optionalAuth, requireAuth, requireRole } from "../middleware/requireAuth.js";
+import { requireDb } from "../middleware/requireDb.js";
 
 const router = Router();
 const allowedCategories = ["Development", "Design", "Growth", "Support", "Operations", "Strategy"];
@@ -21,12 +22,8 @@ const slugify = (text) =>
         .replace(/^-+|-+$/g, "")
         .slice(0, 80);
 
-const requireDb = (req, res, next) => {
-    if (mongoose.connection.readyState !== 1) {
-        return res.status(503).json({ success: false, message: "The database is unavailable." });
-    }
-    return next();
-};
+export const shouldIncludeInactiveServices = (req) =>
+    req.query?.includeInactive === "true" && req.user?.role === "admin";
 
 const parseServicePayload = (body = {}, { partial = false } = {}) => {
     const data = {};
@@ -129,9 +126,9 @@ const parseServicePayload = (body = {}, { partial = false } = {}) => {
     return { data };
 };
 
-router.get("/services", requireDb, async (req, res) => {
+router.get("/services", requireDb, optionalAuth, async (req, res) => {
     const filter = {};
-    if (req.query.includeInactive !== "true") {
+    if (!shouldIncludeInactiveServices(req)) {
         filter.isActive = true;
     }
 

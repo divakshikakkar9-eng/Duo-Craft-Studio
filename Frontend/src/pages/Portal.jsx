@@ -25,7 +25,7 @@ import NotificationsPanel from '../components/portal/NotificationsPanel.jsx'
 import ReviewsPanel from '../components/portal/ReviewsPanel.jsx'
 import ServicesManagerPanel from '../components/portal/ServicesManagerPanel.jsx'
 import useAuth from '../context/useAuth.js'
-import { formatMoney, useServices } from '../hooks/useServices.js'
+import { formatCurrencyTotals, formatMoney, useServices } from '../hooks/useServices.js'
 import { apiRequest } from '../lib/api.js'
 import { downloadCsv } from '../lib/csv.js'
 
@@ -472,7 +472,7 @@ export default function Portal() {
           <div className="portal-stats">
             <article className="portal-stat"><span className="portal-stat-icon"><ClipboardList size={18} /></span><small>{isClient ? 'Your requests' : 'Total requests'}</small><strong>{stats.total}</strong></article>
             <article className="portal-stat"><span className="portal-stat-icon"><BriefcaseBusiness size={18} /></span><small>Active projects</small><strong>{stats.activeProjects}</strong></article>
-            <article className="portal-stat"><span className="portal-stat-icon"><Receipt size={18} /></span><small>{isClient ? 'Total paid' : 'Collected revenue'}</small><strong>{formatMoney(stats.totalPaid || 0, 'USD')}</strong></article>
+            <article className="portal-stat"><span className="portal-stat-icon"><Receipt size={18} /></span><small>{isClient ? 'Total paid' : 'Collected revenue'}</small><strong>{stats.paidByCurrency?.length ? formatCurrencyTotals(stats.paidByCurrency) : formatMoney(stats.totalPaid || 0, 'USD')}</strong></article>
             <article className="portal-stat"><span className="portal-stat-icon">{isClient ? <CheckCircle2 size={18} /> : <Users size={18} />}</span><small>{isClient ? 'Completed projects' : 'Client accounts'}</small><strong>{isClient ? projects.filter((project) => project.status === 'completed').length : stats.clients}</strong></article>
           </div>
 

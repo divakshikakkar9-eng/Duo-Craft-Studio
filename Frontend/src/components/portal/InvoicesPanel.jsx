@@ -5,6 +5,13 @@ import { formatMoney } from '../../hooks/useServices.js'
 import { apiRequest } from '../../lib/api.js'
 
 const emptyItem = { description: '', quantity: 1, unitPrice: '' }
+const allowedTransitions = {
+  draft: ['draft', 'sent', 'cancelled'],
+  sent: ['sent', 'draft', 'approved', 'paid', 'cancelled'],
+  approved: ['approved', 'paid', 'cancelled'],
+  paid: ['paid'],
+  cancelled: ['cancelled', 'draft'],
+}
 
 function formatDate(value) {
   return value ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value)) : 'No due date'
@@ -240,11 +247,9 @@ export default function InvoicesPanel({
                 {!isClient && (
                   <div className="invoice-admin-controls">
                     <select aria-label={`Status for ${invoice.invoiceNumber}`} value={invoice.status} onChange={(e) => updateInvoiceStatus(invoice._id, e.target.value)}>
-                      <option value="draft">draft</option>
-                      <option value="sent">sent</option>
-                      <option value="approved">approved</option>
-                      <option value="paid">paid</option>
-                      <option value="cancelled">cancelled</option>
+                      {(allowedTransitions[invoice.status] || [invoice.status]).map((status) => (
+                        <option key={status} value={status}>{status}</option>
+                      ))}
                     </select>
                     <button className="icon-button icon-button-danger" type="button" onClick={() => deleteInvoice(invoice._id)} aria-label={`Delete ${invoice.invoiceNumber}`}>
                       <Trash2 size={14} />

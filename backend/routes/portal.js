@@ -61,9 +61,23 @@ router.get("/stats", async (req, res) => {
         isClient ? Promise.resolve(0) : Review.countDocuments({ status: "pending" }),
         Invoice.aggregate([
             { $match: { ...invoiceFilter, status: "paid" } },
-            { $group: { _id: null, totalPaid: { $sum: "$total" } } }
+            {
+                $group: {
+                    _id: { $ifNull: ["$currency", "USD"] },
+                    totalPaid: { $sum: "$total" },
+                    count: { $sum: 1 }
+                }
+            },
+            { $sort: { _id: 1 } }
         ])
     ]);
+
+    const paidByCurrency = paidRevenueResult.map((row) => ({
+        currency: row._id,
+        amount: Math.round((row.totalPaid || 0) * 100) / 100,
+        count: row.count
+    }));
+    const primaryPaid = paidByCurrency.find((row) => row.currency === "USD") ?? paidByCurrency[0];
 
     res.json({
         success: true,
@@ -77,7 +91,8 @@ router.get("/stats", async (req, res) => {
             activeProjects,
             unreadNotifications,
             pendingReviews,
-            totalPaid: Math.round((paidRevenueResult[0]?.totalPaid || 0) * 100) / 100
+            totalPaid: primaryPaid?.amount || 0,
+            paidByCurrency
         }
     });
 });
@@ -94,6 +109,7 @@ router.get("/analytics", requireRole("admin"), async (req, res) => {
         topServices,
         monthlyRequests,
         invoiceSummary,
+        invoiceSummaryByCurrency,
         activeServicesCount,
         approvedReviewsCount,
         avgRatingResult
@@ -128,6 +144,19 @@ router.get("/analytics", requireRole("admin"), async (req, res) => {
                 }
             }
         ]),
+        Invoice.aggregate([
+            {
+                $group: {
+                    _id: {
+                        status: "$status",
+                        currency: { $ifNull: ["$currency", "USD"] }
+                    },
+                    count: { $sum: 1 },
+                    amount: { $sum: "$total" }
+                }
+            },
+            { $sort: { "_id.status": 1, "_id.currency": 1 } }
+        ]),
         Service.countDocuments({ isActive: true }),
         Review.countDocuments({ status: "approved" }),
         Review.aggregate([
@@ -158,6 +187,12 @@ router.get("/analytics", requireRole("admin"), async (req, res) => {
             topServices,
             monthlyRequests: monthlySeries,
             invoiceSummary,
+            invoiceSummaryByCurrency: invoiceSummaryByCurrency.map((row) => ({
+                status: row._id.status,
+                currency: row._id.currency,
+                count: row.count,
+                amount: Math.round((row.amount || 0) * 100) / 100
+            })),
             activeServicesCount,
             approvedReviewsCount,
             averageRating: avgRatingResult[0]?.average ? Math.round(avgRatingResult[0].average * 10) / 10 : null

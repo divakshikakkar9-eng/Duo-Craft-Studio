@@ -1,5 +1,5 @@
 import { BarChart3, CheckCircle2, ClipboardList, FolderKanban, Star, Wallet } from 'lucide-react'
-import { formatMoney } from '../../hooks/useServices.js'
+import { formatCurrencyTotals, formatMoney } from '../../hooks/useServices.js'
 
 const statusColors = {
   new: '#416cff',
@@ -49,9 +49,39 @@ export default function AnalyticsPanel({ analytics, loading }) {
   if (!analytics) return <p className="portal-empty">Analytics are unavailable right now.</p>
 
   const maxMonthly = Math.max(1, ...(analytics.monthlyRequests || []).map((m) => m.count))
+  const byCurrency = analytics.invoiceSummaryByCurrency || []
+  const sumByCurrency = (statuses) => {
+    const totals = new Map()
+    let count = 0
+    for (const row of byCurrency) {
+      if (!statuses.includes(row.status)) continue
+      const currency = row.currency || 'USD'
+      totals.set(currency, Math.round(((totals.get(currency) || 0) + (row.amount || 0)) * 100) / 100)
+      count += row.count || 0
+    }
+    return {
+      count,
+      entries: Array.from(totals.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, amount]) => ({ currency, amount })),
+    }
+  }
+  const paidSummary = byCurrency.length
+    ? sumByCurrency(['paid'])
+    : {
+        count: (analytics.invoiceSummary || []).find((row) => row._id === 'paid')?.count || 0,
+        entries: [],
+      }
   const paidInvoice = (analytics.invoiceSummary || []).find((row) => row._id === 'paid')
-  const pendingInvoice = (analytics.invoiceSummary || []).filter((row) => ['sent', 'approved'].includes(row._id))
-  const pendingTotal = pendingInvoice.reduce((sum, row) => sum + (row.amount || 0), 0)
+  const pendingSummary = byCurrency.length
+    ? sumByCurrency(['sent', 'approved'])
+    : {
+        count: 0,
+        entries: [],
+      }
+  const pendingTotal = (analytics.invoiceSummary || [])
+    .filter((row) => ['sent', 'approved'].includes(row._id))
+    .reduce((sum, row) => sum + (row.amount || 0), 0)
 
   return (
     <section className="portal-panel">
@@ -67,13 +97,13 @@ export default function AnalyticsPanel({ analytics, loading }) {
         <article className="analytics-kpi">
           <Wallet size={17} />
           <small>Collected revenue</small>
-          <strong>{formatMoney(paidInvoice?.amount || 0, 'USD')}</strong>
-          <span>{paidInvoice?.count || 0} paid invoice{paidInvoice?.count === 1 ? '' : 's'}</span>
+          <strong>{paidSummary.entries.length ? formatCurrencyTotals(paidSummary.entries) : formatMoney(paidInvoice?.amount || 0, 'USD')}</strong>
+          <span>{paidSummary.count} paid invoice{paidSummary.count === 1 ? '' : 's'}</span>
         </article>
         <article className="analytics-kpi">
           <ClipboardList size={17} />
           <small>Open receivables</small>
-          <strong>{formatMoney(pendingTotal, 'USD')}</strong>
+          <strong>{pendingSummary.entries.length ? formatCurrencyTotals(pendingSummary.entries) : formatMoney(pendingTotal, 'USD')}</strong>
           <span>Sent &amp; approved quotes</span>
         </article>
         <article className="analytics-kpi">

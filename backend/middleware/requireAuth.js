@@ -1,7 +1,11 @@
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import User from "../models/User.js";
 
 const extractToken = (req) => req.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+
+const hasValidTokenVersion = (payload, user) =>
+    (payload.tv ?? 0) === (user.tokenVersion ?? 0);
 
 export const requireAuth = async (req, res, next) => {
     const token = extractToken(req);
@@ -12,10 +16,17 @@ export const requireAuth = async (req, res, next) => {
 
     try {
         const payload = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(payload.sub).select("_id name email phone company role isActive");
+        if (mongoose.connection.readyState !== 1) {
+            return res.status(503).json({
+                success: false,
+                status: "not-ready",
+                message: "The database is unavailable."
+            });
+        }
+        const user = await User.findById(payload.sub).select("_id name email phone company role isActive tokenVersion");
 
-        if (!user || !user.isActive) {
-            return res.status(401).json({ success: false, message: "This account is unavailable. Please sign in again." });
+        if (!user || !user.isActive || !hasValidTokenVersion(payload, user)) {
+            return res.status(401).json({ success: false, message: "Your session has expired. Please sign in again." });
         }
 
         req.user = user;
@@ -31,12 +42,12 @@ export const requireAuth = async (req, res, next) => {
 
 export const optionalAuth = async (req, res, next) => {
     const token = extractToken(req);
-    if (!token) return next();
+    if (!token || mongoose.connection.readyState !== 1) return next();
 
     try {
         const payload = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(payload.sub).select("_id name email phone company role isActive");
-        if (user && user.isActive) req.user = user;
+        const user = await User.findById(payload.sub).select("_id name email phone company role isActive tokenVersion");
+        if (user && user.isActive && hasValidTokenVersion(payload, user)) req.user = user;
     } catch {
         // Ignore invalid optional tokens on public endpoints
     }

@@ -8,7 +8,8 @@ const userSchema = new mongoose.Schema(
         phone: { type: String, trim: true, maxlength: 30, default: "" },
         company: { type: String, trim: true, maxlength: 120, default: "" },
         role: { type: String, enum: ["admin", "client"], required: true },
-        isActive: { type: Boolean, default: true }
+        isActive: { type: Boolean, default: true },
+        tokenVersion: { type: Number, default: 0 }
     },
     { timestamps: true }
 );

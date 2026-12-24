@@ -9,6 +9,16 @@ import { notifyTeam, notifyUser } from "../lib/notify.js";
 
 const router = Router();
 const invoiceStatuses = ["draft", "sent", "approved", "paid", "cancelled"];
+export const allowedInvoiceTransitions = {
+    draft: ["draft", "sent", "cancelled"],
+    sent: ["sent", "draft", "approved", "paid", "cancelled"],
+    approved: ["approved", "paid", "cancelled"],
+    paid: ["paid"],
+    cancelled: ["cancelled", "draft"]
+};
+
+export const canTransitionInvoiceStatus = (fromStatus, toStatus) =>
+    Boolean(allowedInvoiceTransitions[fromStatus]?.includes(toStatus));
 
 router.use(requireAuth);
 
@@ -168,6 +178,12 @@ router.patch("/:invoiceId", async (req, res) => {
         const project = await Project.findOne({ _id: invoice.project, ...projectScopeFor(req.user) }).select("_id");
         if (!project) {
             return res.status(404).json({ success: false, message: "That invoice could not be found." });
+        }
+        if (!canTransitionInvoiceStatus(invoice.status, status)) {
+            return res.status(409).json({
+                success: false,
+                message: `Cannot change an invoice from "${invoice.status}" to "${status}".`
+            });
         }
         invoice.status = status;
         if (status === "approved" && !invoice.approvedAt) invoice.approvedAt = new Date();

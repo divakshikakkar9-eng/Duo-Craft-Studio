@@ -116,3 +116,11 @@ Or all together:
 ```powershell
 npm run check
 ```
+
+## Render Deployment
+
+- For a Web Service rooted at `backend`, use `npm install` as the build command and `npm start` as the start command. Do not use `npm run dev` in production.
+- If the service is rooted at the repository root, the root `npm start` script starts the backend.
+- Let Render provide `PORT`. Configure `MONGO_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `FRONTEND_URL` in the service environment.
+- The API binds its port before MongoDB initialization. `/api/health/live` confirms the process is listening; `/api/health/ready` returns `503` until MongoDB and startup initialization succeed.
+- For MongoDB `querySrv` timeouts, verify the Atlas URI and hostname. Leave `MONGO_DNS_SERVERS` unset unless you specifically need a custom resolver; setting it overrides Node's default DNS servers.

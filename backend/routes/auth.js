@@ -4,6 +4,7 @@ import { rateLimit } from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import { requireAuth } from "../middleware/requireAuth.js";
+import { requireDb } from "../middleware/requireDb.js";
 
 const router = Router();
 const authLimiter = rateLimit({
@@ -24,12 +25,18 @@ const publicUser = (user) => ({
     role: user.role
 });
 
-const issueSession = (user, res, statusCode = 200) => {
-    const token = jwt.sign({ sub: user._id.toString() }, process.env.JWT_SECRET, { expiresIn: "12h" });
-    return res.status(statusCode).json({ success: true, token, user: publicUser(user) });
+const issueSession = (user, res, statusCode = 200, message) => {
+    const token = jwt.sign(
+        { sub: user._id.toString(), tv: user.tokenVersion ?? 0 },
+        process.env.JWT_SECRET,
+        { expiresIn: "12h" }
+    );
+    const payload = { success: true, token, user: publicUser(user) };
+    if (message) payload.message = message;
+    return res.status(statusCode).json(payload);
 };
 
-router.post("/auth/register", authLimiter, async (req, res) => {
+router.post("/auth/register", authLimiter, requireDb, async (req, res) => {
     const { name, email, password, phone = "", company = "" } = req.body ?? {};
 
     if (
@@ -70,7 +77,7 @@ router.post("/auth/register", authLimiter, async (req, res) => {
     return issueSession(user, res, 201);
 });
 
-router.post("/auth/login", authLimiter, async (req, res) => {
+router.post("/auth/login", authLimiter, requireDb, async (req, res) => {
     const { email, password } = req.body ?? {};
 
     if (typeof email !== "string" || typeof password !== "string" || email.length > 254 || password.length > 128) {
@@ -143,8 +150,9 @@ router.patch("/auth/password", requireAuth, authLimiter, async (req, res) => {
     }
 
     user.passwordHash = await bcrypt.hash(newPassword, 12);
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
-    return res.json({ success: true, message: "Password changed successfully." });
+    return issueSession(user, res, 200, "Password changed successfully.");
 });
 
 export default router;

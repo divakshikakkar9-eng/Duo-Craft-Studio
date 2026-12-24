@@ -2,6 +2,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import ContactMessage from "../models/ContactMessage.js";
 import { optionalAuth } from "../middleware/requireAuth.js";
+import { requireDb } from "../middleware/requireDb.js";
 import { notifyTeam } from "../lib/notify.js";
 
 const router = express.Router();
@@ -16,7 +17,7 @@ const contactLimiter = rateLimit({
     }
 });
 
-router.post("/contact", contactLimiter, optionalAuth, async (req, res) => {
+router.post("/contact", contactLimiter, requireDb, optionalAuth, async (req, res) => {
     const { name, email, phone = "", service = "", message } = req.body ?? {};
 
     if (

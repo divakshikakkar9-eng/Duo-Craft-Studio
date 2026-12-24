@@ -88,3 +88,9 @@ export function formatMoney(amount, currency = 'USD') {
     return `${currency} ${Number(amount).toFixed(2)}`
   }
 }
+
+export function formatCurrencyTotals(entries = []) {
+  const valid = entries.filter((entry) => entry && entry.amount !== undefined && entry.amount !== null)
+  if (!valid.length) return formatMoney(0, 'USD')
+  return valid.map((entry) => formatMoney(entry.amount, entry.currency || 'USD')).join(' · ')
+}

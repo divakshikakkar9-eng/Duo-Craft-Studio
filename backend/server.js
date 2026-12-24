@@ -16,17 +16,19 @@ import Review from "./models/Review.js";
 import Service from "./models/Service.js";
 import User from "./models/User.js";
 
-const validateRuntimeConfig = () => {
+const validatePort = () => {
     const port = Number(process.env.PORT || 5000);
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
         throw new Error("PORT must be a whole number between 1 and 65535.");
     }
 
+    return port;
+};
+
+const validateRuntimeConfig = () => {
     if (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET) < 32) {
         throw new Error("JWT_SECRET must be configured and contain at least 32 bytes.");
     }
-
-    return { port };
 };
 
 const seedDefaultServicesIfEmpty = async () => {
@@ -72,6 +74,33 @@ const createInitialAdmin = async () => {
     console.info("Initial admin account created.");
 };
 
+const initializeDatabase = async () => {
+    await Promise.all([
+        User.createIndexes(),
+        ContactMessage.createIndexes(),
+        Project.createIndexes(),
+        ProjectUpdate.createIndexes(),
+        Service.createIndexes(),
+        Invoice.createIndexes(),
+        Review.createIndexes(),
+        Notification.createIndexes()
+    ]);
+    await ContactMessage.updateMany({ status: { $exists: false } }, { $set: { status: "new" } });
+    await seedDefaultServicesIfEmpty();
+    await createInitialAdmin();
+};
+
+const logStartupFailure = (logger, error) => {
+    logger.error("Duo Studio API startup failed:", error.message);
+    const cause = error.cause;
+    if (cause?.code || cause?.syscall) {
+        logger.error("Duo Studio API startup diagnostic:", {
+            code: cause.code || null,
+            syscall: cause.syscall || null
+        });
+    }
+};
+
 const closeServer = (server, logger) => new Promise((resolveClose) => {
     const forceClose = setTimeout(() => {
         logger.error("Forcing remaining HTTP connections closed during shutdown.");
@@ -97,56 +126,104 @@ const closeServer = (server, logger) => new Promise((resolveClose) => {
     });
 });
 
-export async function startServer({ logger = console } = {}) {
-    const { port } = validateRuntimeConfig();
-    await connectDB();
-    await Promise.all([
-        User.createIndexes(),
-        ContactMessage.createIndexes(),
-        Project.createIndexes(),
-        ProjectUpdate.createIndexes(),
-        Service.createIndexes(),
-        Invoice.createIndexes(),
-        Review.createIndexes(),
-        Notification.createIndexes()
-    ]);
-    await ContactMessage.updateMany({ status: { $exists: false } }, { $set: { status: "new" } });
-    await seedDefaultServicesIfEmpty();
-    await createInitialAdmin();
-
-    const app = createApp({ logger });
+export async function startServer({
+    logger = console,
+    connect = connectDB,
+    initialize = initializeDatabase,
+    retryDelayMs = 5000,
+    port: portOverride
+} = {}) {
+    const port = portOverride !== undefined ? Number(portOverride) : validatePort();
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+        throw new Error("PORT must be a whole number between 0 and 65535.");
+    }
+    let ready = false;
+    const app = createApp({ logger, isReady: () => ready && mongoose.connection.readyState === 1 });
     const server = app.listen(port, "0.0.0.0");
     server.headersTimeout = 10000;
     server.requestTimeout = 30000;
     server.keepAliveTimeout = 5000;
     await once(server, "listening");
-    logger.info(`Duo Studio API listening on port ${port}.`);
+    logger.info(`Duo Studio API listening on port ${server.address().port}.`);
 
     let shuttingDown = false;
+    let retryTimer;
+    let resolveRetry;
+    const onSigint = () => shutdown("SIGINT");
+    const onSigterm = () => shutdown("SIGTERM");
     const shutdown = (signal) => {
         if (shuttingDown) return;
         shuttingDown = true;
+        process.off("SIGINT", onSigint);
+        process.off("SIGTERM", onSigterm);
+        if (retryTimer) {
+            clearTimeout(retryTimer);
+            retryTimer = undefined;
+        }
+        if (resolveRetry) {
+            resolveRetry();
+            resolveRetry = undefined;
+        }
         logger.info(`Received ${signal}; shutting down gracefully.`);
         void closeServer(server, logger);
     };
 
-    process.once("SIGINT", () => shutdown("SIGINT"));
-    process.once("SIGTERM", () => shutdown("SIGTERM"));
+    process.once("SIGINT", onSigint);
+    process.once("SIGTERM", onSigterm);
 
+    const connectAndInitialize = async () => {
+        try {
+            validateRuntimeConfig();
+        } catch (error) {
+            process.exitCode = 1;
+            logStartupFailure(logger, error);
+            shutdown("startup failure");
+            return;
+        }
+
+        while (!shuttingDown) {
+            try {
+                await connect();
+                break;
+            } catch (error) {
+                logStartupFailure(logger, error);
+                if (shuttingDown) return;
+                logger.info(`Retrying MongoDB connection in ${retryDelayMs / 1000} seconds.`);
+                await new Promise((resolve) => {
+                    resolveRetry = resolve;
+                    retryTimer = setTimeout(() => {
+                        retryTimer = undefined;
+                        resolveRetry = undefined;
+                        resolve();
+                    }, retryDelayMs);
+                    retryTimer.unref();
+                });
+            }
+        }
+        if (shuttingDown) return;
+
+        try {
+            await initialize();
+            if (shuttingDown) return;
+            ready = true;
+            logger.info("Duo Studio API is ready.");
+        } catch (error) {
+            process.exitCode = 1;
+            logStartupFailure(logger, error);
+            shutdown("startup failure");
+        }
+    };
+
+    const startupPromise = connectAndInitialize();
+    server.startupPromise = startupPromise;
+    server.shutdown = shutdown;
     return server;
 }
 
 const isEntrypoint = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isEntrypoint) {
     startServer().catch(async (error) => {
-        console.error("Duo Studio API startup failed:", error.message);
-        const cause = error.cause;
-        if (cause?.code || cause?.syscall) {
-            console.error("Duo Studio API startup diagnostic:", {
-                code: cause.code || null,
-                syscall: cause.syscall || null
-            });
-        }
+        logStartupFailure(console, error);
         try {
             await mongoose.disconnect();
         } catch (disconnectError) {

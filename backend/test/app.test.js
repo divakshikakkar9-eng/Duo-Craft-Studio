@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import test from "node:test";
+import jwt from "jsonwebtoken";
 import { createApp } from "../app.js";
 import connectDB from "../config/db.js";
+import { canTransitionInvoiceStatus } from "../routes/invoices.js";
 import { isValidDateOnly, projectScopeFor } from "../routes/projects.js";
+import { shouldIncludeInactiveServices } from "../routes/services.js";
+import { startServer } from "../server.js";
 
 const silentLogger = { error() {}, info() {} };
 
@@ -195,5 +199,128 @@ test("AI endpoint reports missing configuration, validates input, and keeps prov
         else process.env.OPENAI_API_KEY = previousKey;
         if (previousModel === undefined) delete process.env.OPENAI_MODEL;
         else process.env.OPENAI_MODEL = previousModel;
+    }
+});
+
+test("inactive services filter is restricted to admin users", () => {
+    assert.equal(shouldIncludeInactiveServices({ query: { includeInactive: "true" } }), false);
+    assert.equal(shouldIncludeInactiveServices({ query: { includeInactive: "true" }, user: { role: "client" } }), false);
+    assert.equal(shouldIncludeInactiveServices({ query: { includeInactive: "false" }, user: { role: "admin" } }), false);
+    assert.equal(shouldIncludeInactiveServices({ query: { includeInactive: "true" }, user: { role: "admin" } }), true);
+});
+
+test("invoice status transitions block invalid regressions", () => {
+    assert.equal(canTransitionInvoiceStatus("draft", "sent"), true);
+    assert.equal(canTransitionInvoiceStatus("sent", "approved"), true);
+    assert.equal(canTransitionInvoiceStatus("approved", "paid"), true);
+    assert.equal(canTransitionInvoiceStatus("paid", "draft"), false);
+    assert.equal(canTransitionInvoiceStatus("paid", "cancelled"), false);
+    assert.equal(canTransitionInvoiceStatus("cancelled", "paid"), false);
+    assert.equal(canTransitionInvoiceStatus("cancelled", "draft"), true);
+});
+
+test("auth, contact, and JWT-authenticated routes return 503 when database is unavailable", async () => {
+    const previousSecret = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = "test-secret-with-at-least-32-bytes-long";
+
+    try {
+        await withServer(async (baseUrl) => {
+            const loginResponse = await fetch(`${baseUrl}/api/auth/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.10" },
+                body: JSON.stringify({ email: "a@example.com", password: "password123" })
+            });
+            assert.equal(loginResponse.status, 503);
+
+            const registerResponse = await fetch(`${baseUrl}/api/auth/register`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.11" },
+                body: JSON.stringify({ name: "Test", email: "a@example.com", password: "password123" })
+            });
+            assert.equal(registerResponse.status, 503);
+
+            const contactResponse = await fetch(`${baseUrl}/api/contact`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-Forwarded-For": "203.0.113.12" },
+                body: JSON.stringify({ name: "Test", email: "a@example.com", message: "Hello there, testing contact." })
+            });
+            assert.equal(contactResponse.status, 503);
+
+            const token = jwt.sign({ sub: "507f1f77bcf86cd799439011", tv: 0 }, process.env.JWT_SECRET);
+            const meResponse = await fetch(`${baseUrl}/api/auth/me`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            assert.equal(meResponse.status, 503);
+        });
+    } finally {
+        if (previousSecret === undefined) delete process.env.JWT_SECRET;
+        else process.env.JWT_SECRET = previousSecret;
+    }
+});
+
+test("startServer fails fast and shuts down when JWT_SECRET is invalid", async () => {
+    const previousSecret = process.env.JWT_SECRET;
+    const previousExitCode = process.exitCode;
+    delete process.env.JWT_SECRET;
+    process.exitCode = undefined;
+
+    try {
+        const server = await startServer({ logger: silentLogger, port: 0 });
+        await server.startupPromise;
+        assert.equal(process.exitCode, 1);
+        if (server.listening) {
+            await once(server, "close");
+        }
+        assert.equal(server.listening, false);
+    } finally {
+        process.exitCode = previousExitCode;
+        if (previousSecret === undefined) delete process.env.JWT_SECRET;
+        else process.env.JWT_SECRET = previousSecret;
+    }
+});
+
+test("startServer binds before connecting, retries, and shuts down cleanly without dangling", async () => {
+    const previousSecret = process.env.JWT_SECRET;
+    const previousExitCode = process.exitCode;
+    process.env.JWT_SECRET = "test-secret-with-at-least-32-bytes-long";
+    process.exitCode = undefined;
+
+    let attempts = 0;
+    let releaseAttempt;
+    const attemptReached = new Promise((resolve) => {
+        releaseAttempt = resolve;
+    });
+
+    try {
+        const server = await startServer({
+            logger: silentLogger,
+            port: 0,
+            retryDelayMs: 60000,
+            connect: async () => {
+                attempts += 1;
+                releaseAttempt();
+                throw new Error("Simulated transient MongoDB failure");
+            },
+            initialize: async () => {}
+        });
+
+        await attemptReached;
+        const baseUrl = `http://127.0.0.1:${server.address().port}`;
+        const liveResponse = await fetch(`${baseUrl}/api/health/live`);
+        assert.equal(liveResponse.status, 200);
+        const readyResponse = await fetch(`${baseUrl}/api/health/ready`);
+        assert.equal(readyResponse.status, 503);
+        assert.equal(attempts, 1);
+
+        server.shutdown("test");
+        await server.startupPromise;
+        if (server.listening) {
+            await once(server, "close");
+        }
+        assert.equal(server.listening, false);
+    } finally {
+        process.exitCode = previousExitCode;
+        if (previousSecret === undefined) delete process.env.JWT_SECRET;
+        else process.env.JWT_SECRET = previousSecret;
     }
 });
