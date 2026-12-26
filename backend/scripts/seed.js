@@ -7,16 +7,19 @@ import Service from "../models/Service.js";
 import User from "../models/User.js";
 
 async function seedServices() {
-    let created = 0;
-    for (const service of defaultServices) {
-        const result = await Service.updateOne(
-            { slug: service.slug },
-            { $setOnInsert: service },
-            { upsert: true }
-        );
-        if (result.upsertedCount) created += 1;
-    }
-    console.info(`Services sync complete (${created} added, ${defaultServices.length - created} already existed).`);
+    const slugs = defaultServices.map((service) => service.slug);
+    await Service.bulkWrite(defaultServices.map((service) => ({
+        updateOne: {
+            filter: { slug: service.slug },
+            update: { $set: service },
+            upsert: true
+        }
+    })));
+    const archived = await Service.updateMany(
+        { slug: { $nin: slugs }, isActive: { $ne: false } },
+        { $set: { isActive: false } }
+    );
+    console.info(`Service catalog synced (${defaultServices.length} active defaults; ${archived.modifiedCount} old services archived).`);
 }
 
 async function seedAdminIfConfigured() {

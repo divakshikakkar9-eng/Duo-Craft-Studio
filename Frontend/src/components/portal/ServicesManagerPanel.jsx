@@ -15,7 +15,7 @@ const emptyForm = {
   detail: '',
   features: '',
   startingPrice: '',
-  currency: 'USD',
+  currency: 'INR',
   deliveryEstimate: '',
   isFeatured: false,
   isActive: true,

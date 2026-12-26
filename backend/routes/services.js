@@ -25,7 +25,7 @@ const slugify = (text) =>
 export const shouldIncludeInactiveServices = (req) =>
     req.query?.includeInactive === "true" && req.user?.role === "admin";
 
-const parseServicePayload = (body = {}, { partial = false } = {}) => {
+export const parseServicePayload = (body = {}, { partial = false } = {}) => {
     const data = {};
 
     if (!partial || body.title !== undefined) {
@@ -36,7 +36,8 @@ const parseServicePayload = (body = {}, { partial = false } = {}) => {
     }
 
     if (!partial || body.slug !== undefined) {
-        const rawSlug = body.slug !== undefined ? String(body.slug) : data.title || "";
+        const requestedSlug = body.slug === undefined ? "" : String(body.slug).trim();
+        const rawSlug = requestedSlug || data.title || "";
         const normalizedSlug = slugify(rawSlug);
         if (!normalizedSlug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) {
             return { error: "Service slug must use letters, numbers, and hyphens only." };

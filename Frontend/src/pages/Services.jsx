@@ -25,7 +25,7 @@ export default function Services() {
               <div className="section-kicker"><span>Explore the possibilities</span>{source === 'api' && <span className="live-catalog-pill">Live catalog</span>}</div>
               <h2 className="section-heading">One partner.<br /><span>Many ways to move forward.</span></h2>
             </div>
-            <p>Every project is different. Filter by category or search for what you need, then get in touch to scope your project.</p>
+            <p>Prices are starting estimates in INR. We confirm the final scope and quote with you on WhatsApp before work begins.</p>
           </div>
 
           <div className="services-toolbar">

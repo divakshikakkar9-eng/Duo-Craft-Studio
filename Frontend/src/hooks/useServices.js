@@ -20,7 +20,7 @@ function normalizeFallbackService(service) {
     features: service.features || [],
     deliveryEstimate: service.deliveryEstimate || '',
     startingPrice: service.startingPrice ?? null,
-    currency: service.currency || 'USD',
+    currency: service.currency || 'INR',
   }
 }
 

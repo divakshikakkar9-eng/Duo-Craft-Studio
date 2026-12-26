@@ -1,125 +1,52 @@
-import {
-  BarChart3,
-  Blocks,
-  Code2,
-  FileText,
-  Image,
-  LifeBuoy,
-  Search,
-  ShoppingBag,
-  Sparkles,
-  Workflow,
-} from 'lucide-react'
+import { getServiceIcon } from '../lib/serviceIcons.js'
 
-export const services = [
-  {
-    id: 'website-development',
-    title: 'Website Development',
-    icon: Code2,
-    category: 'Development',
-    description:
-      'Fast, accessible websites built around your goals, your audience, and the way your business works.',
-    detail:
-      'From a polished company site to a bespoke web application, we turn your requirements into a dependable, responsive product. Thoughtful structure, maintainable code, and performance are part of the build—not afterthoughts.',
-    features: ['Responsive development', 'Accessible foundations', 'Performance-minded builds'],
-  },
-  {
-    id: 'web-design-ui-ux',
-    title: 'Web Design & UI/UX',
-    icon: Blocks,
-    category: 'Design',
-    description:
-      'Clear, considered digital experiences that make it easier for people to find their way.',
-    detail:
-      'We combine visual direction with practical user experience design to create interfaces that feel distinctive and work intuitively across devices.',
-    features: ['User flows and wireframes', 'Visual design systems', 'Responsive interface design'],
-  },
-  {
-    id: 'software-development',
-    title: 'Software Development',
-    icon: Workflow,
-    category: 'Development',
-    description:
-      'Purpose-built software that simplifies operations and brings your ideas to life.',
-    detail:
-      'We help scope and build software around real workflows, with clear communication and a focus on solutions that can evolve as your needs change.',
-    features: ['Product scoping', 'Custom application development', 'Integration planning'],
-  },
-  {
-    id: 'digital-marketing',
-    title: 'Digital Marketing',
-    icon: BarChart3,
-    category: 'Growth',
-    description:
-      'Practical digital campaigns designed to connect your brand with the right audience.',
-    detail:
-      'Build a more consistent digital presence with tailored campaign planning, channel strategy, and measurement that keeps the focus on meaningful outcomes.',
-    features: ['Campaign planning', 'Audience and channel strategy', 'Performance reporting'],
-  },
-  {
-    id: 'graphic-design',
-    title: 'Graphic Design',
-    icon: Image,
-    category: 'Design',
-    description:
-      'Cohesive visual assets that help your brand show up with clarity and confidence.',
-    detail:
-      'From brand touchpoints to campaign graphics, we create considered visual assets that feel consistent and are ready for their intended channels.',
-    features: ['Brand collateral', 'Digital campaign assets', 'Presentation design'],
-  },
-  {
-    id: 'seo-optimization',
-    title: 'SEO Optimization',
-    icon: Search,
-    category: 'Growth',
-    description:
-      'A stronger search foundation with useful content and practical technical improvements.',
-    detail:
-      'We identify opportunities to make your website easier to discover and understand, combining technical checks with thoughtful on-page recommendations.',
-    features: ['Technical site review', 'On-page recommendations', 'Content structure guidance'],
-  },
-  {
-    id: 'ecommerce-solutions',
-    title: 'E-commerce Solutions',
-    icon: ShoppingBag,
-    category: 'Development',
-    description:
-      'A considered online shopping experience, from product discovery to checkout.',
-    detail:
-      'We help shape straightforward storefronts that make products easy to explore, support confident purchases, and give your team a manageable platform.',
-    features: ['Storefront design', 'Product and checkout flows', 'Platform setup support'],
-  },
-  {
-    id: 'technical-support',
-    title: 'Technical Support',
-    icon: LifeBuoy,
-    category: 'Support',
-    description:
-      'Friendly, practical help to keep your digital tools and online presence moving.',
-    detail:
-      'Get help troubleshooting issues, maintaining your website, or understanding the next technical step—with clear explanations along the way.',
-    features: ['Troubleshooting guidance', 'Website maintenance', 'Technical consultation'],
-  },
-  {
-    id: 'data-entry-documentation',
-    title: 'Data Entry & Documentation',
-    icon: FileText,
-    category: 'Operations',
-    description:
-      'Reliable support for organizing information and keeping essential documents in order.',
-    detail:
-      'We provide detail-oriented data and documentation assistance to help teams spend less time on repetitive administrative work.',
-    features: ['Structured data entry', 'Document formatting', 'Information organization'],
-  },
-  {
-    id: 'custom-digital-solutions',
-    title: 'Custom Digital Solutions',
-    icon: Sparkles,
-    category: 'Strategy',
-    description:
-      'Flexible digital support shaped around a challenge that does not fit a template.',
-    detail:
-      'Tell us what you are trying to solve. We will work with you to understand the need, explore suitable options, and shape a practical next step.',
-    features: ['Discovery and scoping', 'Solution recommendations', 'Tailored delivery plan'],
-  },
+const catalogRows = [
+  ['simple-ppt', 'Simple PPT', 'Design', 'FileText', 'Clean, clear slides built from your notes for short presentations.', 499, '1–2 days'],
+  ['professional-ppt-design', 'Professional PPT Design', 'Design', 'Blocks', 'Polished slide layouts and visual hierarchy for a professional presentation.', 1499, '2–4 days'],
+  ['images-text-ppt', 'Images + Text PPT', 'Design', 'Image', 'Slides that combine your supplied text and images in a balanced layout.', 999, '2–3 days'],
+  ['animation-ppt', 'Animation PPT', 'Design', 'Sparkles', 'Animated transitions and motion elements tailored to your presentation.', 2499, '3–5 days'],
+  ['business-presentation', 'Business Presentation', 'Design', 'BarChart3', 'Structured business decks for pitches, proposals, and company updates.', 1999, '2–5 days'],
+  ['pdf-to-ppt', 'PDF to PPT', 'Operations', 'FileText', 'Convert an existing PDF into editable presentation slides.', 599, '1–3 days'],
+  ['business-website-development', 'Business Website Development', 'Development', 'Code2', 'Responsive business websites with clear pages and contact calls to action.', 7999, '1–3 weeks'],
+  ['portfolio-website', 'Portfolio Website', 'Development', 'Layers', 'A tailored portfolio to showcase your work, skills, and projects.', 4999, '1–2 weeks'],
+  ['e-commerce-website', 'E-commerce Website', 'Development', 'ShoppingBag', 'Online storefront setup with product, cart, and checkout pages.', 14999, '2–5 weeks'],
+  ['landing-page-development', 'Landing Page Development', 'Development', 'Globe', 'A focused landing page for a campaign, product, or service.', 3999, '1–2 weeks'],
+  ['website-redesign', 'Website Redesign', 'Development', 'Workflow', 'Refresh your existing website layout, content structure, and mobile experience.', 4999, '1–3 weeks'],
+  ['website-bug-fixing', 'Website Bug Fixing', 'Support', 'LifeBuoy', 'Troubleshoot and resolve website issues after reviewing the scope.', 799, '1–3 days'],
+  ['domain-hosting-setup', 'Domain & Hosting Setup', 'Development', 'Globe', 'Connect a domain and configure hosting; provider fees are separate.', 999, '1–2 days'],
+  ['wedding-invitation', 'Wedding Invitation', 'Design', 'Sparkles', 'Custom wedding invitation artwork for digital sharing or print.', 999, '2–4 days'],
+  ['birthday-invitation', 'Birthday Invitation', 'Design', 'Image', 'Personalized birthday invitation design for sharing or print.', 499, '1–3 days'],
+  ['digital-invitation-video', 'Digital Invitation Video', 'Design', 'Workflow', 'A short animated invitation video with your supplied event details.', 1499, '3–5 days'],
+  ['engagement-invitation', 'Engagement Invitation', 'Design', 'Sparkles', 'Custom engagement invitation design based on your event style.', 799, '2–4 days'],
+  ['event-posters', 'Event Posters', 'Design', 'Megaphone', 'Promotional event poster design for web or print.', 499, '1–3 days'],
+  ['invitation-cards', 'Invitation Cards', 'Design', 'FileText', 'Personalized invitation card layouts for your celebration.', 499, '1–3 days'],
+  ['logo-design', 'Logo Design', 'Design', 'Layers', 'A custom logo concept and final files based on your brand brief.', 999, '3–6 days'],
+  ['business-cards', 'Business Cards', 'Design', 'FileText', 'Print-ready business card design using your supplied contact details.', 399, '1–3 days'],
+  ['resume-cv', 'Resume / CV', 'Operations', 'FileText', 'A clean, readable resume layout built around your experience and details.', 499, '1–3 days'],
+  ['cover-letter', 'Cover Letter', 'Operations', 'FileText', 'A tailored cover letter draft based on your background and target role.', 299, '1–2 days'],
+  ['internship-report', 'Internship Report', 'Operations', 'FileText', 'Formatting and editing support for your supplied internship report content.', 999, '3–6 days'],
+  ['project-report', 'Project Report', 'Operations', 'FileText', 'Formatting and layout support for your supplied project report content.', 1499, '3–7 days'],
+  ['assignments', 'Assignments', 'Operations', 'FileText', 'Formatting and presentation support for client-provided assignment work.', 499, '1–3 days'],
+  ['pdf-formatting', 'PDF Formatting', 'Operations', 'FileText', 'Improve PDF layout, consistency, and readability.', 299, '1–2 days'],
+  ['certificate', 'Certificate', 'Design', 'ShieldCheck', 'A custom certificate layout for events, courses, or recognition.', 299, '1–2 days'],
 ]
+
+const featuresByCategory = {
+  Development: ['Scope and platform reviewed first', 'Responsive delivery', 'Testing and handover'],
+  Design: ['Visual direction matched to your brief', 'Revision scope agreed before work', 'Digital-ready final files'],
+  Operations: ['Client-provided content', 'Formatting and clarity review', 'Files returned in agreed format'],
+  Support: ['Issue reviewed before work', 'Fixes scoped with you', 'Clear handover notes'],
+}
+
+export const services = catalogRows.map(([id, title, category, iconName, description, startingPrice, deliveryEstimate]) => ({
+  id,
+  title,
+  icon: getServiceIcon(iconName),
+  category,
+  description,
+  detail: `${description} Final scope, turnaround, and quote are confirmed with you on WhatsApp before work begins.`,
+  features: featuresByCategory[category],
+  startingPrice,
+  currency: 'INR',
+  deliveryEstimate,
+}))

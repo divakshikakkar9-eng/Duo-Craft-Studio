@@ -64,7 +64,7 @@ router.get("/", async (req, res) => {
 });
 
 router.post("/", requireRole("admin"), async (req, res) => {
-    const { projectId, title, lineItems, taxRate = 0, currency = "USD", dueDate, notes = "", sendImmediately = false } = req.body ?? {};
+    const { projectId, title, lineItems, taxRate = 0, currency = "INR", dueDate, notes = "", sendImmediately = false } = req.body ?? {};
 
     if (!mongoose.isValidObjectId(projectId)) {
         return res.status(400).json({ success: false, message: "Choose a valid project for this invoice." });

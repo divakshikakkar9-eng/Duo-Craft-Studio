@@ -1,9 +1,12 @@
 import { useState } from 'react'
-import { Check, Plus, Receipt, Trash2, X } from 'lucide-react'
+import { Check, MessageCircle, Plus, Receipt, Trash2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatMoney } from '../../hooks/useServices.js'
 import { apiRequest } from '../../lib/api.js'
 
+const upiId = (import.meta.env.VITE_UPI_ID || '').trim()
+const upiPayeeName = (import.meta.env.VITE_UPI_PAYEE_NAME || 'DigitalX').trim()
+const whatsappNumber = (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '')
 const emptyItem = { description: '', quantity: 1, unitPrice: '' }
 const allowedTransitions = {
   draft: ['draft', 'sent', 'cancelled'],
@@ -31,7 +34,7 @@ export default function InvoicesPanel({
   const [form, setForm] = useState({
     projectId: fixedProjectId || '',
     title: '',
-    currency: 'USD',
+    currency: 'INR',
     taxRate: 0,
     dueDate: '',
     notes: '',
@@ -84,7 +87,7 @@ export default function InvoicesPanel({
       setForm({
         projectId: fixedProjectId || '',
         title: '',
-        currency: 'USD',
+        currency: 'INR',
         taxRate: 0,
         dueDate: '',
         notes: '',
@@ -243,6 +246,37 @@ export default function InvoicesPanel({
                   <button className="button button-primary button-compact" type="button" onClick={() => updateInvoiceStatus(invoice._id, 'approved')}>
                     <Check size={14} /> Approve quote
                   </button>
+                )}
+                {isClient && invoice.status === 'approved' && invoice.currency === 'INR' && (
+                  <div className="invoice-payment-actions">
+                    {upiId ? (
+                      <a
+                        className="button button-primary button-compact"
+                        href={`upi://pay?${new URLSearchParams({
+                          pa: upiId,
+                          pn: upiPayeeName,
+                          am: Number(invoice.total).toFixed(2),
+                          cu: 'INR',
+                          tn: `Invoice ${invoice.invoiceNumber}`,
+                        }).toString()}`}
+                      >
+                        Pay with UPI
+                      </a>
+                    ) : (
+                      <p>UPI payment details will be added after the order is confirmed.</p>
+                    )}
+                    {whatsappNumber && (
+                      <a
+                        className="text-link"
+                        href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`I have paid invoice ${invoice.invoiceNumber}. My UPI transaction reference is: `)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MessageCircle size={14} /> Send payment reference
+                      </a>
+                    )}
+                    <small>UPI payments are checked manually. The team will mark this invoice paid after confirming the payment.</small>
+                  </div>
                 )}
                 {!isClient && (
                   <div className="invoice-admin-controls">

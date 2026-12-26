@@ -84,7 +84,7 @@ export default function AIChatWidget() {
             <input id="ai-message" value={input} onChange={(event) => { setInput(event.target.value); setError('') }} maxLength={1000} placeholder="Tell us what you’re planning…" disabled={isSending} />
             <button type="submit" aria-label="Send message" disabled={isSending || !input.trim()}><Send size={17} /></button>
           </form>
-          <p className="ai-disclaimer">Replies use OpenAI and can be imperfect. Don’t share sensitive information.</p>
+          <p className="ai-disclaimer">Replies use Gemini AI and can be imperfect. Don’t share sensitive information.</p>
         </section>
       )}
 

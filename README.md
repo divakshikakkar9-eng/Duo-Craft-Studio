@@ -1,6 +1,6 @@
 # Duo Studio — MERN Full-Stack Major Project
 
-Duo Studio is a full-stack **MERN** (MongoDB, Express 5, React 19, Node.js) digital services agency platform and client delivery portal with role-based access control (`admin` and `client`), dynamic services catalog management, project & milestone tracking, itemized quotes/invoices, verified client reviews, in-app notifications, live analytics aggregations, CSV exports, and an optional OpenAI-powered service guide.
+Duo Studio is a full-stack **MERN** (MongoDB, Express 5, React 19, Node.js) digital services agency platform and client delivery portal with role-based access control (`admin` and `client`), dynamic services catalog management, project & milestone tracking, itemized quotes/invoices, verified client reviews, in-app notifications, live analytics aggregations, CSV exports, and an optional Gemini-powered service guide.
 
 ## Architecture
 
@@ -9,7 +9,7 @@ flowchart LR
     UI["React 19 + Vite Frontend"] -->|"/api (JWT Bearer)"| API["Express 5 REST API"]
     API --> AUTH["JWT + RBAC Middleware"]
     API --> DB[("MongoDB / Mongoose 9")]
-    API -->|"Optional (server-side key)"| AI["OpenAI Chat Completions"]
+    API -->|"Optional (server-side key)"| AI["Gemini generateContent"]
 ```
 
 ## Key Features
@@ -19,11 +19,11 @@ flowchart LR
   - `client`: Register, submit requests, track projects & milestones, approve sent quotes, leave reviews on completed projects, post updates, manage profile & password, receive notifications.
   - `admin` (single administrator enforced by MongoDB partial unique index `unique_single_admin`): Review/update/delete enquiries, convert requests to projects, manage milestones & private notes, create/manage/delete quotes & invoices, manage services, moderate/delete reviews, view analytics & client directory.
 - **Project Delivery Workspaces**: Visual completion progress bar, milestone CRUD, editable project title & brief, client-visible updates vs. private admin notes, integrated quotes/invoices, and post-completion review submission.
-- **Quotes & Invoices**: Server-side calculation of subtotal, tax, and total with unique invoice numbers (`DS-YYYY-XXXXXX`), draft/sent/approved/paid/cancelled workflow.
+- **Quotes & Invoices**: Server-side calculation of subtotal, tax, and total with unique invoice numbers (`DS-YYYY-XXXXXX`), draft/sent/approved/paid/cancelled workflow, and manual UPI payment links for approved INR invoices.
 - **Verified Client Reviews**: Completed-project reviews with moderation queue; approved reviews automatically appear on the Home page.
 - **In-App Notifications**: Real-time DB-backed notification feed with Navbar unread badge.
 - **Analytics Dashboard**: MongoDB aggregation pipelines for 6-month enquiry trends, status breakdowns, popular services, revenue summary, and client ratings.
-- **AI Service Guide**: Server-side OpenAI integration grounded in active MongoDB services.
+- **AI Service Guide**: Server-side Gemini integration grounded in active MongoDB services.
 - **Security Hardening**: `helmet`, strict CORS origin validation, `express-rate-limit`, `bcryptjs` (cost 12), JWT verification against live active user state, safe JSON payload limits, formula-safe CSV export.
 
 ## MongoDB Collections
@@ -50,7 +50,7 @@ flowchart LR
 | `GET /api/services`, `GET /api/services/:slug` | Public | Browse, filter, and search active services |
 | `POST/PATCH/DELETE /api/services[/:id]` | Admin | Manage catalog services |
 | `POST /api/contact` | Public / Optional Auth | Submit enquiry (auto-linked if signed in as client) |
-| `POST /api/assistant` | Public | OpenAI service guide (requires `OPENAI_API_KEY`) |
+| `POST /api/assistant` | Public | Gemini service guide (requires `GEMINI_API_KEY`) |
 | `GET /api/reviews` | Public | Fetch approved client reviews & rating summary |
 | `GET/POST/PATCH/DELETE /api/portal/requests[/:id]` | Auth / RBAC | Requests lifecycle management |
 | `GET/POST/GET:id/PATCH /api/portal/projects[/:id]` | Auth / RBAC | Project creation, status, and brief |
@@ -80,16 +80,27 @@ Set:
 - `JWT_SECRET` — at least 32 random bytes (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
 - `ADMIN_NAME` (optional, defaults to `Duo Studio Admin`)
 - `ADMIN_EMAIL` & `ADMIN_PASSWORD` (min 12 chars) — required on first startup against an empty database
-- `OPENAI_API_KEY` (optional) — enables the AI service guide
+- `GEMINI_API_KEY` (optional) — enables the AI service guide; create one in Google AI Studio
+- `GEMINI_MODEL` (optional, defaults to `gemini-3.5-flash-lite`) — Gemini model used by the guide
 
-### 3. Install dependencies & seed default services
+### 3. Configure `Frontend/.env`
+
+```powershell
+if (-not (Test-Path Frontend/.env)) { Copy-Item Frontend/.env.example Frontend/.env }
+```
+
+Set `VITE_CONTACT_EMAIL`, `VITE_CONTACT_PHONE`, and `VITE_WHATSAPP_NUMBER` for public contact details. The Contact form's WhatsApp action opens a prefilled order message. For manual UPI payments on approved INR invoices, also set `VITE_UPI_ID` and `VITE_UPI_PAYEE_NAME`. These `VITE_` values are included in the public frontend bundle; never put passwords, API secrets, or bank login details in them. UPI payments are not automatically verified—the team must confirm the transaction and mark the invoice paid. Starting prices are estimates; the final quote is confirmed over WhatsApp.
+
+### 4. Install dependencies & sync the service catalog
 
 ```powershell
 npm run install:all
 npm run seed
 ```
 
-### 4. Run Backend & Frontend
+Running the seed command syncs the 28 default services, applies their starting INR prices, and archives services outside the new catalog without deleting their records.
+
+### 5. Run Backend & Frontend
 
 In two terminals (from project root):
 
@@ -103,7 +114,7 @@ npm run dev:frontend
 
 Open `http://localhost:5173`. Vite proxies `/api` requests to `http://localhost:5000`.
 
-### 5. Verification Commands
+### 6. Verification Commands
 
 ```powershell
 npm run test

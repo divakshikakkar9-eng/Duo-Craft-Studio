@@ -16,7 +16,7 @@ const invoiceSchema = new mongoose.Schema(
         client: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
         createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
         title: { type: String, required: true, trim: true, maxlength: 160 },
-        currency: { type: String, trim: true, uppercase: true, maxlength: 3, default: "USD" },
+        currency: { type: String, trim: true, uppercase: true, maxlength: 3, default: "INR" },
         lineItems: {
             type: [lineItemSchema],
             validate: [(items) => items.length >= 1 && items.length <= 25, "Invoices must have between 1 and 25 line items."]

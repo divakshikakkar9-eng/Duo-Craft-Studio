@@ -26,7 +26,7 @@ const getServiceNames = async () => {
 };
 
 router.post("/assistant", assistantLimiter, async (req, res) => {
-    if (!process.env.OPENAI_API_KEY) {
+    if (!process.env.GEMINI_API_KEY) {
         return res.status(503).json({
             success: false,
             message: "The AI guide is not configured yet. Please contact our team for help."
@@ -58,17 +58,23 @@ router.post("/assistant", assistantLimiter, async (req, res) => {
 
     let response;
     try {
-        response = await fetch("https://api.openai.com/v1/chat/completions", {
+        const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+        response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
             method: "POST",
             headers: {
-                Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+                "x-goog-api-key": process.env.GEMINI_API_KEY,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-                messages: [{ role: "system", content: instructions }, ...messages],
-                max_tokens: 350,
-                temperature: 0.4
+                systemInstruction: { parts: [{ text: instructions }] },
+                contents: messages.map(({ role, content }) => ({
+                    role: role === "assistant" ? "model" : "user",
+                    parts: [{ text: content }]
+                })),
+                generationConfig: {
+                    maxOutputTokens: 350,
+                    temperature: 0.4
+                }
             }),
             signal: AbortSignal.timeout(20000)
         });
@@ -87,7 +93,10 @@ router.post("/assistant", assistantLimiter, async (req, res) => {
     }
 
     const result = await response.json().catch(() => null);
-    const answer = result?.choices?.[0]?.message?.content;
+    const answerParts = result?.candidates?.[0]?.content?.parts;
+    const answer = Array.isArray(answerParts)
+        ? answerParts.map((part) => part?.text).filter((part) => typeof part === "string").join("")
+        : null;
     if (typeof answer !== "string" || !answer.trim()) {
         console.error("AI provider returned an empty response.");
         return res.status(502).json({ success: false, message: "The AI guide could not form a reply. Please try again." });

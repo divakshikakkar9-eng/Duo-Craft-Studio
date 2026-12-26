@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
@@ -7,6 +8,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+
   --navy: #101c36;
   --navy-deep: #0c152b;
   --blue: #416cff;
@@ -17,11 +19,16 @@
   --pale: #f5f7fb;
   --white: #fff;
   --font-display: 'Manrope', 'DM Sans', sans-serif;
+
   font-optical-sizing: auto;
   scroll-behavior: smooth;
 }
 
-* { box-sizing: border-box; }
+/* RESET */
+
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -29,27 +36,344 @@ body {
   min-height: 100vh;
 }
 
-button, input, select, textarea { font: inherit; }
-button, a { -webkit-tap-highlight-color: transparent; }
-button { cursor: pointer; }
-a { color: inherit; }
-img, svg { display: block; }
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
 
-::selection { color: #fff; background: #416cff; }
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+img,
+svg {
+  display: block;
+}
+
+::selection {
+  color: #fff;
+  background: #416cff;
+}
 
 :focus-visible {
   outline: 3px solid rgba(65, 108, 255, .55);
   outline-offset: 3px;
 }
 
-#root { min-height: 100vh; display: flex; flex-direction: column; }
-main { flex: 1; }
+/* ROOT LAYOUT */
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1;
+}
+
+/* CONTACT PAGE */
+
+.contact-layout {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 40px;
+  align-items: start;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* CONTACT INFORMATION */
+
+.contact-details {
+  padding: 32px;
+  border-radius: 18px;
+  background: var(--pale);
+  border: 1px solid var(--line);
+  height: 100%;
+}
+
+.contact-details h3 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--navy);
+  margin: 0 0 12px;
+}
+
+.contact-details p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 0 0 30px;
+}
+
+.contact-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 28px;
+  color: var(--blue);
+}
+
+.contact-info-item svg {
+  flex-shrink: 0;
+}
+
+.contact-info-item div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.contact-info-item strong {
+  color: var(--navy);
+  font-size: 15px;
+}
+
+.contact-info-item a {
+  color: var(--muted);
+  font-size: 14px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color .2s ease;
+}
+
+.contact-info-item a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+/* CONTACT FORM */
+
+.contact-form {
+  width: 100%;
+  min-width: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.form-field > span {
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form-field b {
+  color: #e14d5a;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(65, 108, 255, .1);
+}
+
+.form-field input::placeholder,
+.form-field textarea::placeholder {
+  color: #a0a9b9;
+}
+
+.form-field textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+.form-field-wide {
+  grid-column: 1 / -1;
+}
+
+.form-field small {
+  color: var(--muted);
+  text-align: right;
+  font-size: 12px;
+}
+
+/* FORM STATUS */
+
+.form-status {
+  margin: 20px 0;
+  padding: 13px 16px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+
+.form-status.success {
+  background: #eaf8ef;
+  color: #187640;
+}
+
+.form-status.error {
+  background: #fff0f0;
+  color: #c62828;
+}
+
+/* SUBMIT BUTTON */
+
+.form-submit-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 25px;
+}
+
+.form-submit-row > span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.form-submit-row button:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* REDUCED MOTION */
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     scroll-behavior: auto !important;
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
 }
+
+/* TABLET AND MOBILE */
+
+@media (max-width: 768px) {
+  .contact-layout {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+
+  .contact-details {
+    padding: 25px;
+  }
+
+  .contact-details h3 {
+    font-size: 23px;
+  }
+}
+
+@media (max-width: 480px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .form-field-wide {
+    grid-column: auto;
+  }
+
+  .form-submit-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .contact-details {
+    padding: 20px;
+  }
+}
+
+/* WHATSAPP ORDER BUTTON */
+
+.whatsapp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  padding: 14px 22px;
+  border-radius: 10px;
+  background: #25D366;
+  color: #ffffff !important;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none !important;
+  transition: all 0.25s ease;
+}
+
+.whatsapp-button:hover {
+  background: #1da851;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(37, 211, 102, 0.2);
+}
+
+.invoice-payment-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.invoice-payment-actions p,
+.invoice-payment-actions small {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.contact-detail-item a {
+  text-decoration: none;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.contact-detail-item a:hover {
+  color: var(--blue);
+}
+

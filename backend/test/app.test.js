@@ -6,7 +6,7 @@ import { createApp } from "../app.js";
 import connectDB from "../config/db.js";
 import { canTransitionInvoiceStatus } from "../routes/invoices.js";
 import { isValidDateOnly, projectScopeFor } from "../routes/projects.js";
-import { shouldIncludeInactiveServices } from "../routes/services.js";
+import { parseServicePayload, shouldIncludeInactiveServices } from "../routes/services.js";
 import { startServer } from "../server.js";
 
 const silentLogger = { error() {}, info() {} };
@@ -140,12 +140,12 @@ test("unknown routes and malformed or oversized JSON return client errors", asyn
 });
 
 test("AI endpoint reports missing configuration, validates input, and keeps provider calls server-side", async () => {
-    const previousKey = process.env.OPENAI_API_KEY;
-    const previousModel = process.env.OPENAI_MODEL;
+    const previousKey = process.env.GEMINI_API_KEY;
+    const previousModel = process.env.GEMINI_MODEL;
     const originalFetch = globalThis.fetch;
 
     try {
-        delete process.env.OPENAI_API_KEY;
+        delete process.env.GEMINI_API_KEY;
 
         await withServer(async (baseUrl) => {
             const unavailableResponse = await fetch(`${baseUrl}/api/assistant`, {
@@ -155,8 +155,8 @@ test("AI endpoint reports missing configuration, validates input, and keeps prov
             });
             assert.equal(unavailableResponse.status, 503);
 
-            process.env.OPENAI_API_KEY = "test-key-not-sent-to-a-provider";
-            process.env.OPENAI_MODEL = "test-model";
+            process.env.GEMINI_API_KEY = "test-key-not-sent-to-a-provider";
+            process.env.GEMINI_MODEL = "gemini-test";
 
             const invalidResponse = await fetch(`${baseUrl}/api/assistant`, {
                 method: "POST",
@@ -165,14 +165,14 @@ test("AI endpoint reports missing configuration, validates input, and keeps prov
             });
             assert.equal(invalidResponse.status, 400);
 
-            let providerAuthorization;
+            let providerApiKey;
             let providerBody;
             globalThis.fetch = async (input, options) => {
-                if (input === "https://api.openai.com/v1/chat/completions") {
-                    providerAuthorization = options.headers.Authorization;
+                if (input === "https://generativelanguage.googleapis.com/v1beta/models/gemini-test:generateContent") {
+                    providerApiKey = options.headers["x-goog-api-key"];
                     providerBody = JSON.parse(options.body);
                     return new Response(JSON.stringify({
-                        choices: [{ message: { content: "Website Development may be a good fit." } }]
+                        candidates: [{ content: { parts: [{ text: "Website Development may be a good fit." }] } }]
                     }), {
                         status: 200,
                         headers: { "Content-Type": "application/json" }
@@ -185,20 +185,27 @@ test("AI endpoint reports missing configuration, validates input, and keeps prov
             const successResponse = await fetch(`${baseUrl}/api/assistant`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ messages: [{ role: "user", content: "I need a business website." }] })
+                body: JSON.stringify({
+                    messages: [
+                        { role: "user", content: "Hello" },
+                        { role: "assistant", content: "How can I help?" },
+                        { role: "user", content: "I need a business website." }
+                    ]
+                })
             });
             assert.equal(successResponse.status, 200);
             assert.equal((await successResponse.json()).reply, "Website Development may be a good fit.");
-            assert.equal(providerAuthorization, "Bearer test-key-not-sent-to-a-provider");
-            assert.equal(providerBody.model, "test-model");
-            assert.equal(providerBody.messages[0].role, "system");
+            assert.equal(providerApiKey, "test-key-not-sent-to-a-provider");
+            assert.equal(providerBody.systemInstruction.parts[0].text.includes("Duo Studio"), true);
+            assert.deepEqual(providerBody.contents.map(({ role }) => role), ["user", "model", "user"]);
+            assert.equal(providerBody.generationConfig.maxOutputTokens, 350);
         });
     } finally {
         globalThis.fetch = originalFetch;
-        if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
-        else process.env.OPENAI_API_KEY = previousKey;
-        if (previousModel === undefined) delete process.env.OPENAI_MODEL;
-        else process.env.OPENAI_MODEL = previousModel;
+        if (previousKey === undefined) delete process.env.GEMINI_API_KEY;
+        else process.env.GEMINI_API_KEY = previousKey;
+        if (previousModel === undefined) delete process.env.GEMINI_MODEL;
+        else process.env.GEMINI_MODEL = previousModel;
     }
 });
 
@@ -207,6 +214,19 @@ test("inactive services filter is restricted to admin users", () => {
     assert.equal(shouldIncludeInactiveServices({ query: { includeInactive: "true" }, user: { role: "client" } }), false);
     assert.equal(shouldIncludeInactiveServices({ query: { includeInactive: "false" }, user: { role: "admin" } }), false);
     assert.equal(shouldIncludeInactiveServices({ query: { includeInactive: "true" }, user: { role: "admin" } }), true);
+});
+
+test("service payloads auto-generate slugs when the manual slug field is blank", () => {
+    const { data, error } = parseServicePayload({
+        title: "  Cloud Consulting  ",
+        slug: "",
+        category: "Strategy",
+        description: "A useful short description.",
+        detail: "A detailed description for the service."
+    });
+
+    assert.equal(error, undefined);
+    assert.equal(data.slug, "cloud-consulting");
 });
 
 test("invoice status transitions block invalid regressions", () => {
