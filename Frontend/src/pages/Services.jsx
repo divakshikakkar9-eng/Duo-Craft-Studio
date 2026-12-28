@@ -7,7 +7,7 @@ import { serviceCategories, useServices } from '../hooks/useServices.js'
 export default function Services() {
   const [category, setCategory] = useState('All')
   const [search, setSearch] = useState('')
-  const { services, loading, source } = useServices({ category, search })
+  const { services, loading, source, error } = useServices({ category, search })
 
   return (
     <>
@@ -54,6 +54,8 @@ export default function Services() {
               />
             </label>
           </div>
+
+          {!loading && error && <p className="catalog-status-warning" role="status">{error}</p>}
 
           {loading ? (
             <p className="portal-empty">Loading services…</p>

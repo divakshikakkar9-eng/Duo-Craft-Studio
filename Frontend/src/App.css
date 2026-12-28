@@ -422,6 +422,7 @@
 .nav-bell-badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; color: #fff; background: #ef4444; font-size: 9px; font-weight: 700; box-shadow: 0 0 0 2px #fff; }
 
 .live-catalog-pill { padding: 3px 8px; border-radius: 999px; color: #166534; background: #dcfce7; font-size: 9px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+.catalog-status-warning { margin: -8px 0 20px; padding: 12px 14px; border: 1px solid #f1c97a; border-radius: 8px; color: #854d0e; background: #fffbeb; font-size: 12px; }
 .services-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
 .category-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .category-pill { padding: 8px 14px; border: 1px solid #dfe4ec; border-radius: 999px; color: #546179; background: #fff; font-size: 11px; font-weight: 600; transition: all .2s ease; }

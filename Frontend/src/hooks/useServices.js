@@ -27,6 +27,7 @@ function normalizeFallbackService(service) {
 export function useServices({ category = 'All', search = '', featured = false } = {}) {
   const [rawItems, setRawItems] = useState(() => fallbackServices.map(normalizeFallbackService))
   const [source, setSource] = useState('fallback')
+  const [error, setError] = useState('')
   const [loadedKey, setLoadedKey] = useState('')
   const [reloadTick, setReloadTick] = useState(0)
 
@@ -46,6 +47,7 @@ export function useServices({ category = 'All', search = '', featured = false } 
         if (Array.isArray(result.services)) {
           setRawItems(result.services.map(normalizeApiService))
           setSource('api')
+          setError('')
         }
       })
       .catch(() => {
@@ -64,6 +66,7 @@ export function useServices({ category = 'All', search = '', featured = false } 
         if (featured) local = local.slice(0, 6)
         setRawItems(local)
         setSource('fallback')
+        setError('Live service catalog is unavailable. Showing the built-in catalog; prices and availability may not reflect the backend.')
       })
       .finally(() => {
         if (active) setLoadedKey(queryKey)
@@ -77,7 +80,7 @@ export function useServices({ category = 'All', search = '', featured = false } 
   const loading = loadedKey !== queryKey
   const reload = useCallback(() => setReloadTick((tick) => tick + 1), [setReloadTick])
 
-  return { services: rawItems, loading, source, error: '', reload }
+  return { services: rawItems, loading, source, error, reload }
 }
 
 export function formatMoney(amount, currency = 'USD') {
