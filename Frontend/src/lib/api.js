@@ -1,4 +1,8 @@
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+const configuredApiUrl = (import.meta.env.VITE_API_URL || '').trim()
+const API_BASE = (
+  configuredApiUrl ||
+  (import.meta.env.PROD ? 'https://duo-craft-studio.onrender.com' : '')
+).replace(/\/+$/, '')
 const TOKEN_KEY = 'duostudio-token'
 
 let unauthorizedHandler = null

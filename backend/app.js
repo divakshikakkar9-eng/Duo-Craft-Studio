@@ -17,6 +17,9 @@ const resolveAllowedOrigins = () => {
         .split(",")
         .map((origin) => origin.trim())
         .filter(Boolean);
+    if (!configuredOrigins.includes("https://duo-craft-studio.vercel.app")) {
+        configuredOrigins.push("https://duo-craft-studio.vercel.app");
+    }
 
     return configuredOrigins.map((origin) => {
         let parsed;

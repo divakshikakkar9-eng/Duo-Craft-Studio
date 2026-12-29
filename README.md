@@ -91,6 +91,8 @@ if (-not (Test-Path Frontend/.env)) { Copy-Item Frontend/.env.example Frontend/.
 
 Set `VITE_CONTACT_EMAIL`, `VITE_CONTACT_PHONE`, and `VITE_WHATSAPP_NUMBER` for public contact details. The Contact form's WhatsApp action opens a prefilled order message. For manual UPI payments on approved INR invoices, also set `VITE_UPI_ID` and `VITE_UPI_PAYEE_NAME`. These `VITE_` values are included in the public frontend bundle; never put passwords, API secrets, or bank login details in them. UPI payments are not automatically verified—the team must confirm the transaction and mark the invoice paid. Starting prices are estimates; the final quote is confirmed over WhatsApp.
 
+Set `VITE_API_URL` to the deployed backend URL when hosting the frontend separately. Local development can leave it empty because Vite proxies `/api` to `http://localhost:5000`.
+
 ### 4. Install dependencies & sync the service catalog
 
 ```powershell
@@ -127,6 +129,12 @@ Or all together:
 ```powershell
 npm run check
 ```
+
+## Vercel Deployment
+
+- Deploy the repository or set the Vercel Root Directory to `Frontend`.
+- Set `VITE_API_URL=https://duo-craft-studio.onrender.com`.
+- SPA routes are handled by `Frontend/vercel.json`; repository-root deployments also use `vercel.json`.
 
 ## Render Deployment
 
